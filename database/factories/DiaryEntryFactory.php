@@ -22,7 +22,7 @@ class DiaryEntryFactory extends Factory
         return [
             'user_id' => User::factory(),
             'diary_day_id' => DiaryDay::factory(),
-            'answer_text' => fake()->paragraph(),
+            'answers' => [fake()->paragraph()],
             'completed_date' => now()->toDateString(),
             'completed_at' => now(),
             'timezone' => 'UTC',

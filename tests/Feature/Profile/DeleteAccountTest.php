@@ -107,7 +107,7 @@ class DeleteAccountTest extends TestCase
         DiaryEntry::create([
             'user_id' => $user->id,
             'diary_day_id' => $day->id,
-            'answer_text' => 'My answer',
+            'answers' => ['My answer'],
             'completed_date' => now()->toDateString(),
             'completed_at' => now(),
         ]);

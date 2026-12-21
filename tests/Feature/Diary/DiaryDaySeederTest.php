@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Diary;
 
+use App\Domain\Diary\Support\DiaryTaskText;
 use App\Models\DiaryDay;
 use Database\Seeders\DiaryDaySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,6 +27,46 @@ class DiaryDaySeederTest extends TestCase
             $this->assertIsString($day['task_text']);
             $this->assertNotSame('', trim($day['title']), "Day {$day['day_number']} has an empty title");
             $this->assertNotSame('', trim($day['task_text']), "Day {$day['day_number']} has an empty task_text");
+        }
+    }
+
+    /**
+     * Number of [[answer]] markers per day, checked against the source
+     * texts by hand. Days not listed have no answer fields.
+     */
+    private const EXPECTED_ANSWER_FIELDS = [
+        1 => 1, 2 => 5, 3 => 3, 4 => 3, 5 => 1, 7 => 10, 8 => 3, 10 => 3,
+        11 => 4, 13 => 2, 15 => 2, 16 => 7, 18 => 3, 19 => 2, 20 => 3, 22 => 2,
+        24 => 3, 25 => 1, 26 => 2, 27 => 2, 29 => 2, 33 => 4, 34 => 2, 36 => 5,
+        37 => 3, 38 => 2, 39 => 1, 40 => 3, 41 => 1, 46 => 1, 47 => 4, 50 => 5,
+    ];
+
+    public function test_each_day_has_the_expected_number_of_answer_markers(): void
+    {
+        $actual = [];
+        foreach (DiaryDaySeeder::loadTexts() as $day) {
+            $count = DiaryTaskText::answerFieldCount($day['task_text']);
+            if ($count > 0) {
+                $actual[$day['day_number']] = $count;
+            }
+        }
+        ksort($actual);
+
+        $this->assertSame(self::EXPECTED_ANSWER_FIELDS, $actual);
+        $this->assertSame(95, array_sum($actual));
+        $this->assertCount(32, $actual);
+    }
+
+    public function test_no_dotted_placeholder_lines_are_left_in_the_texts(): void
+    {
+        foreach (DiaryDaySeeder::loadTexts() as $day) {
+            foreach (explode("\n", $day['task_text']) as $line) {
+                $this->assertDoesNotMatchRegularExpression(
+                    '/^\s*[.…_\-]{5,}\s*$/u',
+                    $line,
+                    "Day {$day['day_number']} still has a placeholder line instead of [[answer]]",
+                );
+            }
         }
     }
 

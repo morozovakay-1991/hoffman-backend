@@ -20,7 +20,7 @@ class DiaryEntry extends Model
     protected $fillable = [
         'user_id',
         'diary_day_id',
-        'answer_text',
+        'answers',
         'completed_date',
         'completed_at',
         'timezone',
@@ -32,6 +32,7 @@ class DiaryEntry extends Model
     protected function casts(): array
     {
         return [
+            'answers' => 'array',
             'completed_date' => 'date',
             'completed_at' => 'datetime',
         ];
