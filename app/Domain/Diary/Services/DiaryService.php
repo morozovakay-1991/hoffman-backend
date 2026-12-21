@@ -65,7 +65,7 @@ class DiaryService
 
     /**
      * Return a single day's detail, with its status and (if completed) the
-     * user's own answer. Throws DayLockedException if the day is ahead of
+     * user's own answers. Throws DayLockedException if the day is ahead of
      * the user's current progress.
      */
     public function getDayDetail(User $user, int $dayNumber): DiaryDay
@@ -91,7 +91,9 @@ class DiaryService
     }
 
     /**
-     * Record the user's answer for a day, advancing their progress.
+     * Record the user's answers for a day (one string per answer field of
+     * the day's task text, in field order), advancing their progress. The
+     * answers are validated against the day's fields by the request.
      *
      * Only the user's current active day can be answered: attempting a day
      * out of order (ahead of or already past the active day) is rejected
@@ -109,8 +111,10 @@ class DiaryService
      * assertPlausibleTimezoneChange() closes that gap by rejecting a
      * reported UTC-offset change that outruns the real elapsed time since
      * the user's last entry.
+     *
+     * @param  list<string>  $answers
      */
-    public function saveAnswer(User $user, int $dayNumber, string $answer, string $timezone): DiaryEntry
+    public function saveAnswers(User $user, int $dayNumber, array $answers, string $timezone): DiaryEntry
     {
         $this->accessLevelService->assertCanAccess($user, AccessLevelService::CONTENT_DIARY, $user);
 
@@ -140,7 +144,7 @@ class DiaryService
         return DiaryEntry::create([
             'user_id' => $user->id,
             'diary_day_id' => $day->id,
-            'answer_text' => $answer,
+            'answers' => $answers,
             'completed_date' => $today,
             'completed_at' => Carbon::now($timezone),
             'timezone' => $timezone,

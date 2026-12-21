@@ -28,7 +28,7 @@ class DiaryDaysTest extends TestCase
         DiaryEntry::create([
             'user_id' => $user->id,
             'diary_day_id' => $day->id,
-            'answer_text' => "Answer for day {$dayNumber}",
+            'answers' => ["Answer for day {$dayNumber}"],
             'completed_date' => now()->toDateString(),
             'completed_at' => now(),
         ]);
@@ -155,7 +155,8 @@ class DiaryDaysTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('data.day_number', 1)
             ->assertJsonPath('data.status', 'active')
-            ->assertJsonPath('data.answer', null);
+            ->assertJsonMissingPath('data.answers')
+            ->assertJsonMissingPath('data.answer');
     }
 
     public function test_confirmed_graduate_can_view_a_completed_day_with_their_answer(): void
@@ -169,7 +170,8 @@ class DiaryDaysTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('data.status', 'completed')
-            ->assertJsonPath('data.answer.answer_text', 'Answer for day 1');
+            ->assertJsonPath('data.answers', ['Answer for day 1'])
+            ->assertJsonPath('data.answer.answers', ['Answer for day 1']);
     }
 
     public function test_attempting_to_open_a_day_out_of_order_is_locked(): void

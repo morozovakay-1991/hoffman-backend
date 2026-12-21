@@ -17,7 +17,7 @@ class DiaryEntryResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'answer_text' => $this->answer_text,
+            'answers' => $this->answers ?? [],
             'completed_date' => $this->completed_date?->toDateString(),
             'completed_at' => $this->completed_at?->toIso8601String(),
         ];

@@ -26,7 +26,10 @@ class DiaryAnswerTest extends TestCase
     private function seedDays(int $count = 5): void
     {
         for ($dayNumber = 1; $dayNumber <= $count; $dayNumber++) {
-            DiaryDay::factory()->create(['day_number' => $dayNumber]);
+            DiaryDay::factory()->create([
+                'day_number' => $dayNumber,
+                'task_text' => ['ru' => "Intro for day {$dayNumber}\n[[answer]]\nOutro"],
+            ]);
         }
     }
 
@@ -37,7 +40,7 @@ class DiaryAnswerTest extends TestCase
         DiaryEntry::create([
             'user_id' => $user->id,
             'diary_day_id' => $day->id,
-            'answer_text' => "Answer for day {$dayNumber}",
+            'answers' => ["Answer for day {$dayNumber}"],
             'completed_date' => now()->toDateString(),
             'completed_at' => now(),
         ]);
@@ -47,7 +50,7 @@ class DiaryAnswerTest extends TestCase
     {
         return $this->actingAsApiUser($user)
             ->withHeader('X-Timezone', $timezone)
-            ->postJson("/api/v1/diary/days/{$dayNumber}/answer", ['answer' => $answer]);
+            ->postJson("/api/v1/diary/days/{$dayNumber}/answer", ['answers' => [$answer]]);
     }
 
     // --- Guarding module access ----------------------------------------------
@@ -56,7 +59,7 @@ class DiaryAnswerTest extends TestCase
     {
         $this->seedDays();
 
-        $response = $this->postJson('/api/v1/diary/days/1/answer', ['answer' => 'x']);
+        $response = $this->postJson('/api/v1/diary/days/1/answer', ['answers' => ['x']]);
 
         $response->assertStatus(401);
     }
@@ -81,7 +84,7 @@ class DiaryAnswerTest extends TestCase
         Subscription::factory()->for($user)->create(['expires_at' => now()->addYear()]);
 
         $response = $this->actingAsApiUser($user)
-            ->postJson('/api/v1/diary/days/1/answer', ['answer' => 'My answer']);
+            ->postJson('/api/v1/diary/days/1/answer', ['answers' => ['My answer']]);
 
         $response->assertStatus(422)
             ->assertJsonPath('error.code', 'VALIDATION_ERROR')
@@ -113,7 +116,7 @@ class DiaryAnswerTest extends TestCase
 
         $response->assertStatus(422)
             ->assertJsonPath('error.code', 'VALIDATION_ERROR')
-            ->assertJsonPath('error.fields.answer.0', 'The answer field is required.');
+            ->assertJsonPath('error.fields.answers.0', 'The answers field must be present.');
     }
 
     // --- Sequential order --------------------------------------------------------
@@ -147,7 +150,7 @@ class DiaryAnswerTest extends TestCase
             ->assertJsonPath('error.code', 'DAY_LOCKED');
 
         $this->assertDatabaseCount('diary_entries', 1);
-        $this->assertDatabaseHas('diary_entries', ['answer_text' => 'Answer for day 1']);
+        $this->assertSame(['Answer for day 1'], DiaryEntry::query()->sole()->answers);
     }
 
     public function test_the_active_day_can_be_answered_and_progress_advances(): void
@@ -159,14 +162,11 @@ class DiaryAnswerTest extends TestCase
         $response = $this->postAnswer($user, 1, 'UTC', 'My first day answer');
 
         $response->assertCreated()
-            ->assertJsonPath('data.answer_text', 'My first day answer');
+            ->assertJsonPath('data.answers', ['My first day answer']);
 
         $day1 = DiaryDay::query()->where('day_number', 1)->first();
-        $this->assertDatabaseHas('diary_entries', [
-            'user_id' => $user->id,
-            'diary_day_id' => $day1->id,
-            'answer_text' => 'My first day answer',
-        ]);
+        $entry = DiaryEntry::query()->where('user_id', $user->id)->where('diary_day_id', $day1->id)->sole();
+        $this->assertSame(['My first day answer'], $entry->answers);
 
         // Day 2 is now active.
         $listResponse = $this->actingAsApiUser($user)->getJson('/api/v1/diary/days');
@@ -209,7 +209,7 @@ class DiaryAnswerTest extends TestCase
         $response = $this->postAnswer($user, 2, 'UTC');
 
         $response->assertCreated()
-            ->assertJsonPath('data.answer_text', 'My answer');
+            ->assertJsonPath('data.answers', ['My answer']);
 
         $this->assertDatabaseCount('diary_entries', 2);
     }

@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Domain\Diary\Services\DiaryService;
+use App\Domain\Diary\Support\DiaryTaskText;
 use App\Models\DiaryDay;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -27,7 +28,9 @@ class DiaryDayResource extends JsonResource
             'day_number' => $this->day_number,
             'title' => $this->title,
             'task_text' => $isLocked ? null : $this->task_text,
+            'blocks' => $isLocked ? null : DiaryTaskText::blocks((string) $this->task_text),
             'status' => $status,
+            'answers' => $this->when($entry !== null, fn () => $entry->answers ?? []),
             'answer' => $this->when($entry !== null, fn () => new DiaryEntryResource($entry)),
         ];
     }

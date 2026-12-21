@@ -112,7 +112,7 @@ class HomeTest extends TestCase
         DiaryEntry::create([
             'user_id' => $user->id,
             'diary_day_id' => $firstDay->id,
-            'answer_text' => 'Done',
+            'answers' => ['Done'],
             'completed_date' => now()->toDateString(),
             'completed_at' => now(),
         ]);
